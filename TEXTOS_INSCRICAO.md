@@ -46,7 +46,7 @@ Antes de começar, o jogador diz quanto entende de cada tema e responde a 3 perg
 
 **Testes realizados.**
 - Teste automatizado (Playwright) que joga do início ao fim em formato de celular e de computador, pelos dois caminhos da carteira. Confere as contas, o resultado antes e depois, a ausência de erros e de requisições externas.
-- Testes com pessoas: Testamos com 3 pessoas reais (20, 22 e 24 anos): 2 já tinham investido e 1 já investiu no exterior. Duas relataram que conseguiram entender os conceitos (uma delas não os conhecia antes) e uma achou a dinâmica boa, mas sugeriu uma versão mais curta. Os relatos estão em TESTES.md..
+- Testes com pessoas: 3 pessoas reais (20, 22 e 24 anos): 2 já tinham investido e 1 já investiu no exterior. Duas relataram que conseguiram entender os conceitos (uma delas não os conhecia antes) e uma achou a dinâmica boa, mas sugeriu uma versão mais curta. Os relatos estão em TESTES.md.
 
 **Limitações.** É uma simulação. A casa, os valores, o câmbio (R$ 6,25 por euro) e os eventos de mercado são fictícios. Spread, IOF e taxas são explicados, mas não entram nas contas. Token, carteira e registro são representações visuais, sem blockchain. A autoavaliação é subjetiva e o diagnóstico tem 3 perguntas, então os resultados são indícios de aprendizado, não prova estatística. O jogo não recomenda nenhum investimento real.
 
