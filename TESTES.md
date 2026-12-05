@@ -10,9 +10,9 @@ O D-1 pede evidência de teste com ao menos 3 pessoas. Preencham esta página **
 ## Perfil das pessoas
 | Pessoa | Idade aproximada | Já investiu? | Já investiu no exterior? |
 |---|---|---|---|
-| Pessoa 1 Thiago 20 anos Sim Não
-| Pessoa 2 Laura 24 anos Não Não
-| Pessoa 3 Lucas 22 anos Sim Sim
+| Pessoa 1 | 20 anos | Sim | Não |
+| Pessoa 2 | 24 anos | Não | Não |
+| Pessoa 3 | 22 anos | Sim | Sim |
 
 ## O que as pessoas disseram
 - Pessoa 1: Bom jogo, foi possível entender a dinâmica que queria ser passada.
