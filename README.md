@@ -4,7 +4,7 @@ Jogo de navegador, de cerca de 8 minutos, para quem nunca investiu fora do país
 
 Projeto para o desafio **D-1 · Meu primeiro investimento internacional** do Hacklab Glina 2026.
 
-**Demo:** https://github.com/vitticlais/casa-aurora
+**Demo:** https://vitticlais.github.io/casa-aurora/
 
 ## Como testar
 1. Abra o link da demo no celular ou no computador. Não precisa instalar nada, criar conta nem fazer login.
@@ -44,15 +44,15 @@ Para rodar localmente, basta abrir `index.html` no navegador.
 - Funciona no celular e no computador, em modo claro e escuro. Respeita a preferência por menos movimento e tem botão para desligar o som
 
 ## Testes realizados
-- **Teste automatizado da jornada** (`tests/jornada_test.py`, com Playwright): joga do início ao fim no formato de celular (iPhone 13) e de computador, pelos dois caminhos da carteira. Confere as contas do câmbio, a presença de um ano de câmbio, o resultado antes e depois, o recomeço da partida, a ausência de erros no console e a ausência de requisições externas. Também confere que um nome com HTML não é interpretado como código.
-- **Perfis simulados** (`tests/perfis_simulados.py`): três jogadores automáticos com comportamentos diferentes (iniciante no iPhone SE, investidor de renda fixa no computador e jovem que usa cripto no Pixel 7). Eles cobrem R$ 50, R$ 200 e R$ 500, chave certa e errada, custodiante, espera pelo comprador, respostas erradas e tempo esgotado no quiz. Esse teste revelou que o topo da tela quebrava em celulares pequenos, o que foi corrigido. **São testes automáticos de usabilidade, não testes com pessoas.**
+- **Teste automatizado da jornada** (`jornada_test.py`, com Playwright): joga do início ao fim no formato de celular (iPhone 13) e de computador, pelos dois caminhos da carteira. Confere as contas do câmbio, a presença de um ano de câmbio, o resultado antes e depois, o recomeço da partida, a ausência de erros no console e a ausência de requisições externas. Também confere que um nome com HTML não é interpretado como código.
+- **Perfis simulados** (`perfis_simulados.py`): três jogadores automáticos com comportamentos diferentes (iniciante no iPhone SE, investidor de renda fixa no computador e jovem que usa cripto no Pixel 7). Eles cobrem R$ 50, R$ 200 e R$ 500, chave certa e errada, custodiante, espera pelo comprador, respostas erradas e tempo esgotado no quiz. Esse teste revelou que o topo da tela quebrava em celulares pequenos, o que foi corrigido. **São testes automáticos de usabilidade, não testes com pessoas.**
 - **Testes com pessoas:** ver `TESTES.md`.
 
 Para rodar o teste automatizado:
 ```
 pip install playwright && playwright install chromium
-python3 tests/jornada_test.py "$(pwd)/index.html" capturas mobile self
-python3 tests/jornada_test.py "$(pwd)/index.html" capturas desktop cust
+python3 jornada_test.py "$(pwd)/index.html" capturas mobile self
+python3 jornada_test.py "$(pwd)/index.html" capturas desktop cust
 ```
 
 ## Dados fictícios e limitações
