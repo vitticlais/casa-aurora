@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Jogo de 8 minutos para entender cota, tokenização, carteira, registro e risco antes do primeiro investimento internacional. Simulação, sem dinheiro de verdade.">
+<title>Casa Aurora: do Pix à sua cota</title>
+<style>
+:root{--bg:#EEF3F0;--ink:#12302C;--mute:#5B746F;--tile:#CFDDD8;--pix:#16A99A;--own:#F2B63C;--card:#FFFFFF;--line:#C3D3CD;--bad:#D9534F;--ok:#1E9E6A;
+--disp:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0E1F1C;--ink:#E7F2EE;--mute:#8FAAA3;--tile:#1F3833;--card:#16302B;--line:#2A4640}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;overflow:hidden}
+.app{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column}
+.top{padding:14px 20px 0;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;color:var(--mute);gap:10px}
+.top b{color:var(--ink);font-variant-numeric:tabular-nums}
+.top>span,.pts{white-space:nowrap}
+@media (max-width:380px){.top{padding:12px 14px 0;font-size:13px;gap:6px}.clock{font-size:19px}.pts{font-size:14px}.tr{gap:6px}.chips button{padding:10px 6px;font-size:15px}}
+.chips button{white-space:nowrap}
+.tr{display:flex;align-items:center;gap:10px}
+.clock{font-family:var(--disp);font-size:22px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.pts{font-family:var(--disp);font-weight:700;color:var(--own);font-size:16px;min-width:0}
+button.mute{min-height:0;padding:4px 8px;border-radius:10px;font-size:16px;border-width:1.5px}
+.bar{height:4px;background:var(--line);margin:8px 20px 0;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pix);transition:width .4s}
+.stage{flex:0 0 36dvh;display:flex;align-items:center;justify-content:center;position:relative;padding:56px 28px 12px}
+.house{width:clamp(110px,calc((36dvh - 68px)*1.1),280px);max-width:100%;display:grid;grid-template-columns:repeat(10,1fr);gap:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.t{aspect-ratio:1;background:var(--tile);border-radius:3px;transition:background .4s,transform .4s,opacity .4s}
+.t.sel{background:var(--pix);transform:scale(1.08)}
+.t.own{background:var(--own);transform:scale(1.12)}
+.t.tok{box-shadow:0 0 0 2px var(--ink)}
+.t.o1{background:#6FB1D6}.t.o2{background:#B49BE0}.t.o3{background:#E8917C}
+.t.big{transform:scale(1.4)}.t.small{transform:scale(.6)}.t.dim{opacity:.2}.t.vac{opacity:.45}
+.t.hint{background:var(--pix);animation:pulse .9s ease-in-out infinite;cursor:pointer}
+@keyframes pulse{50%{transform:scale(1.2);opacity:.55}}
+.qr{position:absolute;inset:0;margin:auto;width:min(170px,100%);height:170px;background:#fff;border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(9,1fr);gap:3px;box-shadow:0 10px 40px rgba(0,0,0,.25);transition:opacity .3s,transform .3s;top:30px}
+.qr b{background:#12302C;border-radius:2px}.qr b.o{background:transparent}
+.qr.hide{opacity:0;transform:scale(.8);pointer-events:none}
+.qr::after{content:"";position:absolute;left:10px;right:10px;height:3px;background:var(--pix);box-shadow:0 0 12px var(--pix);top:14px;animation:scan 1.6s ease-in-out infinite alternate}
+@keyframes scan{to{top:150px}}
+.coin{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--pix);left:50%;bottom:0;pointer-events:none}
+.coin.gold{background:var(--own);top:0;bottom:auto}
+.badge{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--pix);color:#fff;font-weight:600;font-size:14px;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .3s;z-index:2}
+.badge.on{opacity:1}
+.sheet{flex:1;min-height:0;overflow-y:auto}
+.panel{padding:8px 24px}
+h1{font-family:var(--disp);font-weight:800;font-size:25px;line-height:1.12;letter-spacing:-.02em}
+h2.sub{font-family:var(--disp);font-size:17px;margin-top:18px}
+.kick{font-size:13px;font-weight:600;color:var(--pix);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.panel p{margin-top:10px;color:var(--mute);font-size:16px;line-height:1.45}
+.panel p.cnt{font-family:var(--disp);font-size:30px;font-weight:800;color:var(--ink)}
+.panel p.leg{font-size:13px;margin-top:12px}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px;line-height:1.45;animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.fb b{display:block}
+.actions{padding:8px 20px 18px;display:grid;gap:10px}
+.ev,.chips,.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chips{grid-template-columns:repeat(3,1fr)}
+.words{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+button{font:inherit;font-weight:600;font-size:16px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;min-height:50px;touch-action:manipulation}
+button.go{background:var(--pix);border-color:var(--pix);color:#fff;font-size:17px}
+button.go:disabled{opacity:.4}
+button.ghost{border-color:var(--line);color:var(--mute);font-size:14px;min-height:40px;padding:8px}
+button.chip.on,button.w.on{background:var(--ink);color:var(--bg)}
+button.hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
+button.hold::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35);transform:scaleX(var(--p,0));transform-origin:left}
+button.hold span{position:relative}
+.opt{text-align:left;font-weight:500;line-height:1.3}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
+button:focus-visible{outline:3px solid var(--own);outline-offset:2px}
+button:disabled{cursor:default;opacity:.85}
+input.nm,textarea.nm{font:inherit;font-size:17px;width:100%;margin-top:14px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+input.nm:focus,textarea.nm:focus{outline:none;border-color:var(--pix)}
+.srow{margin-top:12px}
+.sl{font-size:15px;font-weight:600;margin-bottom:6px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale button{min-height:40px;padding:6px;font-size:15px;border-width:1.5px;border-radius:10px}
+.conv{display:flex;align-items:center;gap:6px;margin-top:14px}
+.conv div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:12px;color:var(--mute);line-height:1.3}
+.conv b{display:block;font-family:var(--disp);font-size:17px;color:var(--ink)}
+.conv span{color:var(--pix);font-weight:800}
+.cmp{display:grid;grid-template-columns:1fr 1.1fr auto;gap:10px;align-items:center;margin-top:8px;font-size:14px}
+.cb{display:grid;gap:3px}
+.cb i{display:block;height:7px;border-radius:4px;background:var(--line)}
+.cb i.b{background:var(--pix)}
+.cmp b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rs{display:flex;gap:8px;margin-top:10px;font-weight:600;font-size:16px}.rs b.y{color:var(--ok)}.rs b.n{color:var(--bad)}
+.rec{font-size:14px;color:var(--mute);margin:2px 0 0 24px;line-height:1.4}
+.tokcard{margin-top:14px;padding:16px;border-radius:16px;color:#12302C;background:linear-gradient(135deg,#F2B63C,#F7D27E 60%,#16A99A);box-shadow:0 8px 24px rgba(0,0,0,.18);animation:flip .6s ease-out;font-size:15px;line-height:1.5}
+.tokcard small{font-weight:600;letter-spacing:.08em;font-size:11px;opacity:.75}
+.tokcard b{display:block;font-family:var(--disp);font-size:24px}
+@keyframes flip{from{transform:rotateY(90deg)}}
+table.led{width:100%;margin-top:12px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.led th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:4px 0}
+.led td{padding:6px 0;border-top:1px solid var(--line)}
+.led td i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.led tr.fl td{animation:fl 1s}
+@keyframes fl{30%{background:color-mix(in srgb,var(--pix) 25%,transparent)}}
+.hist{margin-top:10px;font-size:13px;color:var(--mute);line-height:1.6}
+.hist div::before{content:"▸ ";color:var(--pix)}
+.reel{margin-top:14px;padding:16px;border-radius:14px;background:var(--ink);color:var(--bg);font-family:var(--disp);font-size:20px;font-weight:700;text-align:center;min-height:62px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:120px;margin-top:14px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mute)}
+.bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--own);transition:height .6s}
+.bars i.dn{background:var(--bad)}
+.bars span{font-weight:600;color:var(--ink);margin-bottom:4px}
+.qt{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:12px}
+.qt i{display:block;height:100%;width:100%;background:var(--pix);transition:width .1s linear}
+.qt i.lo{background:var(--bad)}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-family:var(--disp);font-size:20px;color:var(--ink)}
+.big{font-size:56px;text-align:center;margin-top:6px}
+.note{font-size:12px;color:var(--mute);margin-top:14px;line-height:1.4}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="app">
+  <div class="top"><span>Saldo <b id="bal">R$ 1.000,00</b></span><span class="tr"><span class="pts" id="pts"></span><span class="clock" id="clock">0:00</span><button class="mute" id="mute" aria-label="Ligar ou desligar o som">🔊</button></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="stage" id="stage"><div class="house" id="house" aria-hidden="true"></div><div class="qr hide" id="qr"></div><div class="badge" id="badge" role="status" aria-live="polite"></div></div>
+  <div class="sheet" id="sheet"><div class="panel" id="panel" aria-live="polite"></div><div class="actions" id="actions"></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const rows=[2,4,6,8,10,10,10,10,10],tiles=[];
+rows.forEach((w,r)=>{for(let c=0;c<w;c++){const d=document.createElement('div');d.className='t';d.style.gridRow=r+1;d.style.gridColumn=(10-w)/2+1+c;$('house').appendChild(d);tiles.push(d)}});
+let s=7;const order=tiles.map((_,i)=>i).sort(()=>((s=(s*9301+49297)%233280)/233280)-.5);
+/* Valores fictícios: câmbio de R$ 6,25 por euro, cota de € 4 (R$ 25) */
+const TOT=tiles.length,FX=6.25,PE=4,PRICE=PE*FX;
+const qr=$('qr');for(let i=0;i<81;i++){const b=document.createElement('b');if((i*7+i%5)%3===0)b.className='o';qr.appendChild(b)}
+const AM=[{x:50,n:2},{x:200,n:8},{x:500,n:20}];
+const OWN=['Ana','Bruno','Carla'],COL=['var(--own)','#6FB1D6','#B49BE0','#E8917C'];
+let pick=1,N=8,bal=1000,shown=1000,R={},cur=0,t0=0,timer=null,bt,mode=null,name='Você',owner=[],hist=[],val=0,valH=[],rent=0,sold=null,pts=0,streak=0,qTimer=null,balIv=null,selfA={},selfB={},pre={};
+const ownT=()=>order.slice(0,N).map(i=>tiles[i]);
+const brl=x=>'R$ '+x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur=x=>'€ '+x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=x=>(x*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+/* ---------- áudio (gerado no navegador) ---------- */
+let ac,master,musicTimer,step=0,energy=0,muted=false;
+const M=n=>440*Math.pow(2,(n-69)/12);
+function audio(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=muted?0:1;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function tone(f,t,d,type,v,att){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;att=att||.02;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+const pent=[72,74,76,79,81,84,86,88,91,93];
+function sfx(k,x){if(!audio())return;const t=ac.currentTime;
+if(k==='send'){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1000,t+.4);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g);g.connect(master);o.start(t);o.stop(t+.5)}
+else if(k==='recv'){tone(M(88),t,.5,'sine',.18);tone(M(93),t+.09,.8,'sine',.16)}
+else if(k==='up'){[72,76,79,84].forEach((n,i)=>tone(M(n),t+i*.12,.5,'triangle',.14))}
+else if(k==='down'){[69,64,60,55].forEach((n,i)=>tone(M(n),t+i*.15,.6,'triangle',.16))}
+else if(k==='done'){[72,76,79,84].forEach(n=>tone(M(n),t,1.6,'sine',.1,.05));tone(M(96),t+.15,.9,'sine',.05)}
+else if(k==='pop'){tone(M(pent[(x||0)%pent.length]),t,.25,'triangle',.16,.005)}
+else if(k==='tick'){tone(1400,t,.05,'square',.03,.002)}
+else if(k==='coin'){tone(M(95),t,.12,'square',.05,.003);tone(M(100),t+.07,.3,'square',.05,.003)}
+else if(k==='fan'){[60,64,67,72,76,79,84].forEach((n,i)=>tone(M(n),t+i*.07,.7,'triangle',.11))}}
+const chords=[[48,55,59,64],[45,52,57,64],[41,48,57,64],[43,50,55,62]];
+function beat(){if(!ac)return;const t=ac.currentTime,ch=chords[Math.floor(step/8)%4];
+if(step%8===0){ch.forEach(n=>tone(M(n),t,4.2,'sine',.03,1));tone(M(pent[Math.floor(Math.random()*5)]),t+1.2,1.6,'sine',.025,.05)}
+if(step%4===0)tone(M(ch[0]-12),t,.7,'triangle',.06,.01);
+if(energy&&step%2===0)tone(M(ch[(step>>1)%4]+24),t,.22,'triangle',.022,.005);
+if(energy&&step%2===1)tone(5200,t,.03,'square',.006,.001);
+step++}
+function startMusic(){if(musicTimer||!ac)return;beat();musicTimer=setInterval(beat,500)}
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:1};
+/* ---------- confete ---------- */
+const cv=$('fx'),cx=cv.getContext('2d');let parts=[],fxOn=false;
+function confetti(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;cv.width=innerWidth;cv.height=innerHeight;const c=['#F2B63C','#16A99A','#6FB1D6','#B49BE0','#E8917C'];
+for(let i=0;i<n;i++)parts.push({x:innerWidth/2,y:innerHeight*.3,vx:(Math.random()-.5)*12,vy:-Math.random()*12-4,r:Math.random()*6+4,c:c[i%5],a:Math.random()*6,va:(Math.random()-.5)*.3});
+if(!fxOn){fxOn=true;requestAnimationFrame(fx)}}
+function fx(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.y<cv.height+20);parts.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()});if(parts.length)requestAnimationFrame(fx);else{fxOn=false;cx.clearRect(0,0,cv.width,cv.height)}}
+/* ---------- helpers ---------- */
+function clock(){const e=(performance.now()-t0)/1000;$('clock').textContent=Math.floor(e/60)+':'+String(Math.floor(e%60)).padStart(2,'0')}
+function badge(t,c){const b=$('badge');b.textContent=t;b.style.background=c===1?'var(--bad)':(c||'var(--pix)');b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),2200)}
+function sheet(h,p,html){$('panel').innerHTML='<h1>'+h+'</h1>'+(p?'<p>'+p+'</p>':'')+(html||'');$('sheet').scrollTop=0}
+function add(html){$('panel').insertAdjacentHTML('beforeend',html);$('sheet').scrollTop=1e5}
+function kick(t){$('panel').insertAdjacentHTML('afterbegin','<div class="kick">'+t+'</div>')}
+function btn(t,cls,fn){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;if(fn)b.onclick=fn;return b}
+function acts(){const a=$('actions');a.innerHTML='';return a}
+function next(fn,label){$('actions').appendChild(btn(label||'Continuar','go',fn));setTimeout(()=>$('sheet').scrollTop=1e5,50)}
+function mark(cls,n){tiles.forEach(t=>t.classList.remove(cls));order.slice(0,n).forEach(i=>tiles[i].classList.add(cls))}
+function moveBal(d){bal+=d;const from=shown,to=bal;let k=0;clearInterval(balIv);balIv=setInterval(()=>{k++;shown=from+(to-from)*k/30;$('bal').textContent=brl(shown);if(k>=30){clearInterval(balIv);shown=to}},30)}
+function coins(n,gold){const st=$('stage'),h=st.getBoundingClientRect().height;for(let i=0;i<n;i++){const c=document.createElement('div');c.className='coin'+(gold?' gold':'');c.style.marginLeft=(i*14-n*7)+'px';st.appendChild(c);
+const kf=gold?[{transform:'translateY('+h*.5+'px)',opacity:0},{transform:'translateY(0)',opacity:1,offset:.75},{transform:'translateY(-10px)',opacity:0}]:[{transform:'translateY(0)',opacity:1},{transform:'translateY(-'+(h*.55)+'px)',opacity:0}];
+c.animate(kf,{duration:900,delay:i*70,easing:gold?'ease-out':'ease-in',fill:'forwards'}).onfinish=()=>c.remove();if(gold)setTimeout(()=>sfx('coin'),i*70+600)}}
+function setPts(d){pts+=d;$('pts').textContent=pts?pts+' pts':''}
+/* toque/arraste nos quadradinhos */
+let drag=false;const H=$('house');
+function hit(e){const el=document.elementFromPoint(e.clientX,e.clientY);if(mode&&el&&el.classList.contains('t'))mode(el)}
+H.addEventListener('pointerdown',e=>{if(!mode)return;drag=true;hit(e)});
+addEventListener('pointermove',e=>{if(drag)hit(e)});addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+/* botão de segurar */
+function holdBtn(label,ms,done){const b=document.createElement('button');b.className='go hold';b.innerHTML='<span>'+label+'</span>';let st=null,raf,osc;
+const tick=()=>{const p=Math.min(1,(performance.now()-st)/ms);b.style.setProperty('--p',p);if(p>=1)return end(true);raf=requestAnimationFrame(tick)};
+const begin=e=>{if(e)e.preventDefault();if(st||b.disabled)return;st=performance.now();if(audio()){osc=ac.createOscillator();const g=ac.createGain();osc.type='triangle';osc.frequency.setValueAtTime(220,ac.currentTime);osc.frequency.linearRampToValueAtTime(880,ac.currentTime+ms/1000);g.gain.value=.05;osc.connect(g);g.connect(master);osc.start()}buzz(15);tick()};
+const end=ok=>{if(!st)return;cancelAnimationFrame(raf);st=null;if(osc){try{osc.stop()}catch(e){}osc=null}if(ok){b.disabled=true;buzz([30,40,30]);done()}else b.style.setProperty('--p',0)};
+b.onpointerdown=begin;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>end(false);
+b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)begin(e)};b.onkeyup=()=>end(false);b.oncontextmenu=e=>e.preventDefault();return b}
+function counts(){return [0,1,2,3].map(o=>owner.filter(x=>x===o).length)}
+function ledger(fl){const c=counts(),nm=[esc(name)+' (você)',...OWN];return '<table class="led"><tr><th>Dono</th><th>Cotas</th><th>Da casa</th></tr>'+c.map((n,i)=>'<tr'+(fl&&fl.includes(i)?' class="fl"':'')+'><td><i style="background:'+COL[i]+'"></i>'+nm[i]+'</td><td>'+n+'</td><td>'+pct(n/TOT)+'</td></tr>').join('')+'</table><div class="hist">'+hist.map(h=>'<div>'+h+'</div>').join('')+'</div>'}
+function paintOwners(stagger){order.slice(N).forEach((i,j)=>setTimeout(()=>{tiles[i].classList.remove('o1','o2','o3');tiles[i].classList.add('o'+owner[i])},stagger?j*25:0))}
+function go(n){cur=n;mode=null;clearInterval(qTimer);$('prog').style.width=n/(SC.length-1)*100+'%';tiles.forEach(t=>t.classList.remove('dim','small','big','vac','hint'));$('badge').classList.remove('on');acts();SC[n]()}
+const nx=()=>go(cur+1);
+
+/* ---------- medição: autoavaliação e diagnóstico ---------- */
+const SK=[['cota','Cota'],['token','Token e tokenização'],['carteira','Carteira e custodiante'],['registro','Registro de donos'],['risco','Riscos do investimento'],['exterior','Investir no exterior']];
+function selfScreen(store,h,p){
+sheet(h,p,'<div id="sk">'+SK.map(([k,l])=>'<div class="srow" role="group" aria-label="'+l+'"><div class="sl">'+l+'</div><div class="scale">'+[1,2,3,4,5].map(v=>'<button class="chip sc" data-k="'+k+'" data-v="'+v+'" aria-label="'+l+': '+v+'">'+v+'</button>').join('')+'</div></div>').join('')+'</div><p class="leg">1 = nunca ouvi falar · 5 = explicaria para um amigo</p>');
+const g=btn('Continuar','go',nx);g.disabled=true;$('actions').appendChild(g);
+$('sk').onclick=e=>{const b=e.target.closest('button.sc');if(!b)return;store[b.dataset.k]=+b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));sfx('pop',+b.dataset.v);buzz(8);g.disabled=SK.some(([k])=>!store[k])}}
+function sSelfA(){selfA={};selfScreen(selfA,'Antes de começar: quanto você entende disto?','Não vale nota. No fim, você responde de novo e vê o que mudou.');kick('Ponto de partida · 1 de 2')}
+const DG=[['cota','Ter uma cota de um imóvel significa…',['Ter direito a uma fração do que ele rende e do seu valor','Poder morar em uma parte dele']],
+['token','Um token de um imóvel é…',['Um comprovante digital do direito sobre ele','O próprio imóvel em formato digital']],
+['risco','Se a sua cota está registrada em blockchain, ela…',['Ainda pode perder valor','Tem lucro garantido']]];
+function sDiag(){pre={};let k=0;
+const ask=()=>{const q=DG[k];sheet(q[1],'Sem resposta certa por enquanto: só queremos saber de onde você parte. Se não souber, escolha "Não sei".');kick('Ponto de partida · 2 de 2 · pergunta '+(k+1)+' de '+DG.length);
+const a=acts();[...sh(q[2].map((t,j)=>({t,ok:j===0}))),{t:'Não sei',ok:false}].forEach(o=>a.appendChild(btn(o.t,'opt',()=>{pre[q[0]]=o.ok;sfx('pop',k+2);buzz(8);k++;if(k<DG.length)ask();else nx()})))};
+ask()}
+
+/* ---------- 0. abertura ---------- */
+function sIntro(){tiles.forEach(t=>t.className='t');qr.classList.add('hide');R={};pre={};selfA={};selfB={};bal=shown=1000;$('bal').textContent=brl(bal);clearInterval(timer);$('clock').textContent='0:00';
+pts=0;setPts(0);streak=0;rent=0;sold=null;owner=[];hist=[];energy=0;
+tiles.forEach((t,k)=>setTimeout(()=>t.classList.add('sel'),k*12));setTimeout(()=>tiles.forEach(t=>t.classList.remove('sel')),TOT*12+500);
+sheet('Seja dono de um pedaço de uma casa em Lisboa.','Em cerca de 8 minutos você vai fazer o seu primeiro investimento internacional, numa simulação: pagar com Pix em reais, ver o dinheiro virar euro, pegar a sua cota, receber aluguel, enfrentar 3 anos de mercado e câmbio, tentar vender e, no fim, encarar um quiz valendo pontos.','<input class="nm" id="nm" maxlength="16" placeholder="Seu primeiro nome (opcional)" autocomplete="given-name" aria-label="Seu primeiro nome, opcional"><p class="note">Simulação educativa. A casa, os valores e o câmbio são fictícios. Nada é enviado para servidor e não há dinheiro de verdade.</p>');
+kick('Casa Aurora · experiência interativa');
+$('actions').appendChild(btn('Começar  ▶','go',()=>{name=($('nm').value||'').trim()||'Você';audio();startMusic();sfx('fan');t0=performance.now();timer=setInterval(clock,250);nx()}))}
+
+/* ---------- 1. valor ---------- */
+function sAmount(){N=AM[pick].n;mark('sel',N);
+sheet('Quanto você quer investir, '+esc(name)+'?','A Casa Aurora fica em <b>Lisboa</b>, em Portugal, e tem preço em euros. Para caber na tela, ela vale '+eur(TOT*PE)+' e foi dividida em '+TOT+' cotas de '+eur(PE)+'. Cada quadradinho é uma cota.','<p class="cnt" id="cnt"></p><p id="cv" style="margin-top:2px"></p>');kick('Lisboa, Portugal · preço em euros');
+const upd=()=>{$('cnt').textContent=N+' cotas = '+pct(N/TOT)+' da casa';$('cv').textContent='Você paga '+brl(AM[pick].x)+' em reais, que viram '+eur(N*PE)+'.'};upd();
+const a=$('actions'),c=document.createElement('div');c.className='chips';
+AM.forEach((m,i)=>c.appendChild(btn('R$ '+m.x,'chip'+(i===pick?' on':''),()=>{pick=i;N=m.n;mark('sel',N);upd();sfx('pop',i*2+2);buzz(10);[...c.children].forEach((x,j)=>x.classList.toggle('on',j===i))})));
+a.appendChild(c);a.appendChild(btn('Pagar com Pix','go',nx))}
+
+/* ---------- 2. Pix e câmbio ---------- */
+function sPay(){tiles.forEach(t=>t.classList.remove('sel'));qr.classList.remove('hide');
+sheet('Escaneie e pague.','Como em qualquer Pix. Para confirmar, <b>segure o botão</b> até a barra encher, como a senha no app do banco.');kick('Valor: '+brl(AM[pick].x));
+$('actions').appendChild(holdBtn('Segure para pagar '+brl(AM[pick].x),1300,paid))}
+function paid(){const v=AM[pick].x;acts();qr.classList.add('hide');sfx('send');coins(10);
+badge('− '+brl(v)+' do seu saldo','#5B6F6A');moveBal(-v);val=v;valH=[v];sheet('Valor debitado.','O Pix saiu da sua conta em segundos.');
+setTimeout(()=>{if(cur!==4)return;sfx('recv');badge('Pix recebido ✓');
+sheet('Pix recebido. Agora, o câmbio.','A plataforma recebe os seus reais e troca por euros, a moeda da casa. Só então compra as cotas.','<div class="conv"><div><b>'+brl(v)+'</b>seu Pix</div><span>→</span><div><b>'+eur(v/FX)+'</b>a '+brl(FX)+' por euro</div><span>→</span><div><b>'+N+' cotas</b>de '+eur(PE)+'</div></div><div class="fb"><b>Na vida real, essa troca custa</b>O câmbio tem spread (a diferença entre o preço de compra e o de venda da moeda), IOF e taxas da plataforma. Aqui deixamos de fora para simplificar, mas eles diminuem o que vira cota.</div>');
+next(nx,'Buscar minha cota')},1300)}
+
+/* ---------- 3. pegar a cota ---------- */
+function sCota(){let got=0;ownT().forEach(t=>t.classList.add('hint'));
+sheet('Pegue a sua parte!','Toque ou <b>arraste o dedo</b> sobre os quadradinhos que estão piscando.','<p class="cnt" id="cnt">0 de '+N+'</p>');
+const claim=el=>{if(!el.classList.contains('hint'))return;el.classList.remove('hint');el.classList.add('own');sfx('pop',got);buzz(8);got++;$('cnt').textContent=got+' de '+N;if(got===N){mode=null;setTimeout(fin,300)}};
+mode=claim;
+$('actions').appendChild(btn('Pegar todas de uma vez','ghost',e=>{e.target.disabled=true;mode=null;ownT().filter(t=>t.classList.contains('hint')).forEach((t,k)=>setTimeout(()=>claim(t),k*70))}));
+function fin(){acts();sfx('done');confetti(60);ownT().forEach(t=>t.animate([{transform:'scale(1.12)'},{transform:'scale(1.5)'},{transform:'scale(1.12)'}],{duration:700}));
+sheet('Isso é uma cota.','A casa foi dividida em partes iguais. As douradas são suas: '+N+' de '+TOT+', ou <b>'+pct(N/TOT)+'</b> do que a casa gera (como o aluguel) e do seu valor.','<div class="fb"><b>Importante</b>Ter uma cota não dá direito de morar na casa nem de decidir sozinho o que será feito dela.</div>');next(nx)}}
+
+/* ---------- 4. token e custodiante ---------- */
+function sToken(){ownT().forEach(t=>t.classList.add('own'));
+sheet('Agora, um comprovante digital.','Sua cota vai ganhar um <b>token</b>: o comprovante digital do seu direito. Tokenizar é trocar o papel por esse comprovante.');
+$('actions').appendChild(btn('Tokenizar minha cota ✦','go',e=>{e.target.disabled=true;ownT().forEach((t,k)=>setTimeout(()=>{t.classList.add('tok');sfx('pop',k+3)},k*110));
+setTimeout(()=>{acts();sfx('recv');const id='#AUR-'+(Math.random()*65535|0).toString(16).toUpperCase().padStart(4,'0');
+add('<div class="tokcard"><small>TOKEN · CASA AURORA · LISBOA</small><b>'+id+'</b>Dono: '+esc(name)+'<br>'+N+' cotas · '+pct(N/TOT)+' da casa</div><div class="fb"><b>O token não é a casa e não é dinheiro</b>Ele representa o seu direito. A casa continua em Lisboa, registrada em Portugal. Uma empresa chamada <b style="display:inline">custodiante</b> guarda o bem e os documentos em nome dos donos. O token só vale se estiver ligado a esse bem real, por contrato e pela lei.</div>');next(nx)},N*110+300)}))}
+
+/* ---------- 5. registro ---------- */
+function sRegistro(){order.forEach((ti,k)=>owner[ti]=k<N?0:1+(ti*7)%3);paintOwners(true);sfx('up');
+hist=['Hoje · '+esc(name)+' comprou '+N+' cotas via Pix'];
+sheet('Quem mais é dono?','Cada cor é uma pessoa. O <b>registro</b> é o livro de donos: quem tem quantas cotas e quando elas mudaram de mãos.','<div id="led">'+ledger()+'</div>');
+$('actions').appendChild(btn('Ana vende 3 cotas para Bruno → registrar','go',e=>{e.target.remove();const mv=order.filter(i=>owner[i]===1).slice(0,3);
+mv.forEach((i,k)=>setTimeout(()=>{owner[i]=2;tiles[i].classList.remove('o1');tiles[i].classList.add('o2');tiles[i].animate([{transform:'scale(1)'},{transform:'scale(1.6)'},{transform:'scale(1)'}],{duration:500});sfx('pop',k+4)},k*250));
+setTimeout(()=>{hist.push('Agora · Ana → Bruno · 3 cotas');$('led').innerHTML=ledger([1,2]);sfx('recv');
+add('<p style="color:var(--ink);font-weight:600">Pergunta rápida: essa venda mudou o valor da casa?</p>');const a=acts(),d=document.createElement('div');d.className='two';
+[['Sim',false],['Não',true]].forEach(([t,ok])=>d.appendChild(btn(t,'opt',ev=>{[...d.children].forEach(x=>x.disabled=true);ev.target.classList.add(ok?'ok':'bad');sfx(ok?'recv':'down');if(ok)setPts(20);
+add('<div class="fb"><b>'+(ok?'Isso. +20 pts':'Não mudou.')+'</b>O registro só muda <i>quem</i> é dono. Ele prova a posse, mas não garante que a parte vai valer mais.</div>');next(nx)})));a.appendChild(d)},900)}))}
+
+/* ---------- 6. carteira ---------- */
+function sWallet(){sheet('Onde fica a chave do seu token?','A <b>carteira</b> digital guarda uma chave secreta que prova que o token é seu. Quem guarda essa chave? Escolha e encare o desafio:');
+const a=$('actions');a.appendChild(btn('🔑  Eu mesmo guardo a chave','opt',selfKey));a.appendChild(btn('🏢  Um custodiante guarda para mim','opt',platKey))}
+const FB_SELF='<div class="fb"><b>Eu guardo a chave</b>Controle total, e toda a responsabilidade. Se perder, ninguém recupera por você.</div>';
+const FB_CUST='<div class="fb"><b>Um custodiante guarda</b>Custodiante é a empresa que guarda o ativo ou a chave em seu nome. É mais simples, mas você depende dele: se ele falhar, seu acesso pode ser afetado.</div>';
+function selfKey(){const pool=['sol','rio','pão','lua','mar','céu','flor','gato'],key=sh(pool).slice(0,4);acts();
+sheet('Memorize a sua chave!','Você é o único que a conhece. Ela some em…','<p class="cnt" id="cd">4</p><div class="words" style="margin-top:8px">'+key.map(w=>'<button class="w on" disabled>'+w+'</button>').join('')+'</div>');
+let c=4;sfx('tick');const iv=setInterval(()=>{c--;sfx('tick');if(c>0){$('cd').textContent=c;return}clearInterval(iv);recall()},1000);
+function recall(){let k=0;sheet('Agora: toque as palavras na ordem.','Sem colar!','<p class="cnt" id="cd">0 de 4</p>');const a=acts(),g=document.createElement('div');g.className='words';
+sh(pool).forEach(w=>g.appendChild(btn(w,'w',e=>{if(w===key[k]){e.target.classList.add('on');e.target.disabled=true;sfx('pop',k*2);k++;$('cd').textContent=k+' de 4';if(k===4)end(true)}else end(false)})));a.appendChild(g)}
+function end(ok){acts();if(ok){sfx('up');badge('Chave certa: acesso liberado');setPts(30);confetti(30)}else{sfx('down');buzz(200);badge('Chave errada',1);ownT().forEach(x=>x.classList.add('dim'))}
+sheet(ok?'Acesso liberado. +30 pts':'Ops, chave errada.',ok?'Você lembrou. Mas imagine perder o papel daqui a 2 anos…':'Seus tokens ficaram travados. O registro ainda mostra que são seus, mas você não consegue movimentá-los.',FB_SELF+FB_CUST.replace('Um custodiante guarda','E se um custodiante guardasse?'));next(nx)}}
+function platKey(){acts();let tries=0;sheet('Vamos acessar a sua cota.','O custodiante guarda a chave por você. Toque para entrar:');
+const a=$('actions'),b=btn('Acessar minha cota','go',()=>{tries++;if(tries<3){ownT().forEach(x=>x.classList.add('dim'));badge('Custodiante fora do ar',1);sfx('down');buzz(120);b.textContent='Tentar de novo ('+tries+')';add('<div class="fb">Erro 503: serviço indisponível. Tente mais tarde.</div>')}
+else{ownT().forEach(x=>x.classList.remove('dim'));badge('Voltou… desta vez');sfx('recv');acts();
+add(FB_CUST+FB_SELF.replace('Eu guardo a chave','E se você guardasse?'));next(nx)}});a.appendChild(b)}
+
+/* ---------- 7. aluguel ---------- */
+function sAluguel(){const plan=[1,0,1],house=TOT*PE*.005;let m=0;
+sheet('Passaram 3 meses. Hora do aluguel!','Quando está alugada, a casa toda rende '+eur(house)+' por mês (0,5% do valor dela). Você recebe na proporção das suas cotas, convertido para reais.','<p class="cnt" id="cnt">Recebido: '+brl(0)+'</p>');
+const a=$('actions'),b=btn('Receber aluguel · mês 1','go',()=>{const ok=plan[m];m++;tiles.forEach(t=>t.classList.remove('vac'));
+if(ok){const ve=house*N/TOT,v=ve*FX;rent+=v;coins(6,true);moveBal(v);badge('+ '+brl(v));buzz(20);add('<div class="fb"><b>Mês '+m+': alugada</b>'+eur(house)+' × '+N+'/'+TOT+' cotas = '+eur(ve)+', ou <b style="display:inline">'+brl(v)+'</b> no câmbio de '+brl(FX)+' por euro.</div>')}
+else{tiles.forEach(t=>t.classList.add('vac'));sfx('down');badge('Aluguel do mês: R$ 0,00',1);buzz(150);add('<div class="fb"><b>Mês '+m+': casa vazia</b>Sem inquilino, sem aluguel. Rendimento não é garantido.</div>')}
+$('cnt').textContent='Recebido: '+brl(rent);
+if(m<3)b.textContent='Receber aluguel · mês '+(m+1);else{b.remove();next(nx)}});a.appendChild(b)}
+
+/* ---------- 8. três anos (mercado e câmbio) ---------- */
+const YR=[{t:'O bairro valorizou',m:1.10},{t:'Mercado imobiliário em queda',m:.85},{t:'Reforma valorizou a casa',m:1.06},{t:'Juros subiram, preços caíram',m:.93},{t:'Ano parado',m:1},{t:'Novo metrô perto da casa',m:1.12},{t:'Problema na estrutura',m:.9}];
+const YF=[{t:'Euro subiu frente ao real',m:1.08,fx:1},{t:'Real se valorizou, euro caiu',m:.92,fx:1}];
+function sAnos(){let guess,deck=sh([sh(YF)[0],...sh(YR).slice(0,2)]),k=0;const all=YR.concat(YF);
+sheet('3 anos em 30 segundos.','Antes de girar, aposte: daqui a 3 anos sua parte ('+brl(val)+') vai valer, em reais…');kick('Sua aposta');
+const a=$('actions'),c=document.createElement('div');c.className='chips';
+['Mais','Menos','Não dá pra saber'].forEach((t,i)=>c.appendChild(btn(t,'chip',()=>{guess=i;sfx('pop',i+3);acts();
+sheet('Gire os anos!','Aposta: <b>'+t+'</b>. Cada ano pode mexer no preço da casa ou no câmbio.','<div class="reel" id="reel">Ano 1 · ?</div><div class="bars" id="bars"></div><div id="nts"></div>');bars();spinBtn()})));a.appendChild(c);
+function bars(){const mx=Math.max(...valH)*1.15;$('bars').innerHTML=valH.map((v,i)=>'<div><span>'+brl(v).replace('R$ ','')+'</span><i class="'+(i&&v<valH[0]?'dn':'')+'" style="height:'+(v/mx*80)+'%"></i>'+(i?'Ano '+i:'Hoje')+'</div>').join('')}
+function spinBtn(){acts().appendChild(btn('🎰  Girar o ano '+(k+1),'go',spin))}
+function spin(){acts();let c=0;const r=$('reel'),iv=setInterval(()=>{r.textContent=all[c++%all.length].t;sfx('tick')},85);
+setTimeout(()=>{clearInterval(iv);const o=deck[k];k++;val*=o.m;valH.push(val);const d=o.m-1;
+r.textContent='Ano '+k+' · '+o.t+' '+(d>0?'+':d<0?'−':'')+(d?pct(Math.abs(d)):'0%');
+tiles.forEach(t=>t.classList.remove('big','small'));if(d>0){ownT().forEach(t=>t.classList.add('big'));sfx('up')}else if(d<0){ownT().forEach(t=>t.classList.add('small'));sfx('down');buzz(120)}else sfx('recv');
+if(o.fx)$('nts').insertAdjacentHTML('beforeend','<div class="fb"><b>Ano '+k+': foi o câmbio</b>A casa custa o mesmo em euros. O que mudou foi o valor do euro em reais, e com ele o valor da sua parte em reais.</div>');
+badge('Sua parte: '+brl(val),d<0?1:0);bars();if(k<3)spinBtn();else fim()},1400)}
+function fim(){const ok=guess===2;if(ok){setPts(30);confetti(25)}
+add('<div class="fb"><b>'+(ok?'Boa leitura! +30 pts':'Desta vez deu '+(val>valH[0]?'mais':'menos')+'. Mas…')+'</b>Ninguém sabe de antemão. Cota não garante valorização: o valor sobe e desce com o mercado, com o próprio bem e, no exterior, com o câmbio.</div>');next(nx)}}
+
+/* ---------- 9. vender ---------- */
+function sVenda(){sheet('Você quer vender a sua parte.','Hoje ela vale <b>'+brl(val)+'</b>. Mas valor e venda são coisas diferentes. O que você faz?');
+const a=$('actions');a.appendChild(btn('⚡ Vender agora, com 12% de desconto','opt',()=>sell(.12)));a.appendChild(btn('⏳ Esperar um comprador pelo preço cheio','opt',wait));
+function wait(){acts();sheet('Procurando comprador','','<p class="cnt" id="cnt">⏳</p>');let c=0;const fr=['⏳','⌛'],iv=setInterval(()=>{$('cnt').textContent=fr[c%2]+' '+'·'.repeat(c%4);sfx('tick');c++},400);
+setTimeout(()=>{clearInterval(iv);if(Math.random()<.5){sell(0)}else{sfx('down');badge('Ninguém apareceu',1);buzz(150);
+sheet('Ninguém apareceu.','Faz semanas e nenhum comprador pagou o preço cheio. E agora?');const a=acts();a.appendChild(btn('Vender com 20% de desconto','opt',()=>sell(.2)));a.appendChild(btn('Ficar com a cota','opt',keep))}},3000)}
+function sell(d){acts();sold=val*(1-d);coins(8,true);moveBal(sold);badge('+ '+brl(sold));ownT().forEach((t,k)=>setTimeout(()=>{t.classList.remove('own','tok');t.classList.add('o2')},k*60));
+lesson(d?'Vendido por '+brl(sold)+'.':'Achou comprador! Vendido por '+brl(sold)+'.',d?'Você abriu mão de '+brl(val*d)+' para conseguir vender.':'Desta vez deu sorte: o preço cheio apareceu.')}
+function keep(){acts();sfx('recv');lesson('Você ficou com a cota.','Ela ainda vale '+brl(val)+' no papel, mas o dinheiro não está na sua mão.')}
+function lesson(h,p){sheet(h,p,'<div class="fb"><b>Isso é o risco de liquidez</b>É a dificuldade de vender rápido sem perder valor. Cota de imóvel pode demorar ou exigir desconto.</div>');next(nx)}}
+
+/* ---------- 10. resumo ---------- */
+function sRecap(){sfx('done');const v=AM[pick].x;
+sheet('A sua jornada','','<div class="stat"><div>Investiu<b>'+brl(v)+'</b></div><div>Aluguel recebido<b>'+brl(rent)+'</b></div><div>'+(sold!=null?'Venda':'Cota vale hoje')+'<b>'+brl(sold!=null?sold:val)+'</b></div><div>Saldo final<b>'+brl(bal)+'</b></div></div>'+
+'<div class="fb"><b>A cota representa</b>Uma fração proporcional dos resultados e do valor de um bem. O token é o comprovante digital dela.</div>'+
+'<div class="fb"><b>A cota não garante</b>Lucro, valorização, facilidade de venda nem que a plataforma ou o custodiante continuem funcionando.</div>'+
+'<div class="fb"><b>Investir no exterior</b>Seu dinheiro sai em reais e vira outra moeda. A troca tem custos, e o valor em reais muda com o câmbio, mesmo que a casa fique igual.</div>'+
+'<div class="fb"><b>Principais riscos</b>Mercado, câmbio, liquidez, plataforma ou custodiante, perda da chave e riscos legais ou do próprio bem.</div>');
+next(()=>{sfx('fan');nx()},'Encarar o quiz ⚡')}
+
+/* ---------- 11. quiz ---------- */
+const Q=[
+['cota','Cota','Você tem uma cota desta casa. O que ela representa?',['Uma fração dos resultados e do valor da casa','O direito de morar em parte dela','O controle sobre todas as decisões da casa'],'Cota é uma fração proporcional do que o bem gera e do seu valor. Não dá direito de morar nem controle sozinho.'],
+['prop','Proporção','Outra casa foi dividida em 100 cotas e rendeu € 2.000 de aluguel no mês. Você tem 5 cotas. Quanto recebe, antes de taxas?',['€ 100','€ 5','€ 400'],'5 de 100 cotas = 5%. E 5% de € 2.000 = € 100, antes de taxas, impostos e câmbio.'],
+['token','Tokenização','Qual é a melhor descrição do token da sua cota?',['O comprovante digital do seu direito','A própria casa em formato digital','Uma moeda que tem sempre o mesmo valor'],'O token representa o direito. Ele não é o bem, e o valor depende do que está por trás.'],
+['registro','Registro','Para que serve o registro da cota?',['Mostrar quem é dono de quantas cotas e o histórico','Garantir que a casa vai valorizar','Eliminar qualquer problema com a plataforma'],'O registro mostra quem é dono do quê. O valor e a segurança da plataforma dependem de outras coisas.'],
+['carteira','Carteira','Você guarda a chave da sua carteira sozinho e a perde. O que pode acontecer?',['Perder o acesso ao token, sem como recuperar','O banco devolve a chave na hora','Nada, o token abre sozinho'],'Sem a chave, o registro ainda mostra que a parte é sua, mas você não consegue movimentá-la.'],
+['custodia','Custodiante','No investimento no exterior, o que faz um custodiante?',['Guarda o bem ou a chave em nome do investidor','Garante que a cota vai valorizar','Decide sozinho quando você pode vender'],'O custodiante é a empresa que guarda o bem, os documentos ou a chave em seu nome. Traz praticidade, mas não garante lucro e cria dependência dele.'],
+['cambio','Câmbio','A casa em Lisboa continua com o mesmo preço em euros, mas o euro cai frente ao real. E a sua parte, em reais?',['Passa a valer menos em reais','Continua valendo o mesmo','Passa a valer mais em reais'],'No exterior existe o risco de câmbio: mesmo com a casa igual, o valor em reais muda com a moeda.'],
+['liquidez','Liquidez','Você quer vender sua cota hoje, mas ninguém quer comprar pelo preço cheio. Que risco é esse?',['Risco de liquidez','Risco de perder a chave','Nenhum: cota sempre vende na hora'],'Liquidez é a facilidade de vender rápido sem perder valor. Cota de imóvel pode demorar ou exigir desconto.'],
+['risco','Risco','Seu token está certo e na carteira. Ainda dá para perder dinheiro?',['Sim: queda de preço, câmbio, casa vazia ou falta de comprador','Não, o registro digital protege','Só se eu perder a chave'],'Registro correto não elimina os riscos de mercado, de câmbio, de liquidez, da plataforma ou do próprio bem.']];
+const TQ=20;
+const qz=i=>()=>{const q=Q[i];energy=1;let done=false,warn=0;const t1=performance.now();
+sheet(q[2],'','<div class="qt"><i id="qt"></i></div>');kick('Pergunta '+(i+1)+' de '+Q.length+' · '+q[1]+(streak>1?' · 🔥 '+streak+' seguidas':''));
+const a=$('actions'),bs=[];
+sh(q[3].map((t,j)=>({t,ok:j===0}))).forEach(o=>{const b=btn(o.t,'opt',()=>answer(o,b));bs.push([b,o]);a.appendChild(b)});
+qTimer=setInterval(()=>{const r=Math.max(0,1-(performance.now()-t1)/(TQ*1000)),el=$('qt');if(!el)return;el.style.width=r*100+'%';el.classList.toggle('lo',r<.25);
+const sec=Math.ceil(r*TQ);if(sec<=5&&sec!==warn&&sec>0){warn=sec;sfx('tick')}if(r<=0)answer(null,null)},100);
+function answer(o,b){if(done)return;done=true;clearInterval(qTimer);const left=Math.max(0,1-(performance.now()-t1)/(TQ*1000));
+bs.forEach(([x,y])=>{x.disabled=true;if(y.ok)x.classList.add('ok')});const ok=!!(o&&o.ok);if(b&&!ok)b.classList.add('bad');
+let gain=0;if(ok){streak++;gain=100+Math.round(left*50)+(streak>1?25*(streak-1):0);setPts(gain);sfx('pop',streak+4);setTimeout(()=>sfx('recv'),120);badge('+'+gain+' pts'+(streak>1?' · 🔥 '+streak:''));buzz(20)}
+else{streak=0;sfx('down');buzz(150)}
+R[q[0]]={ok,exp:q[4],name:q[1]};
+add('<div class="fb"><b>'+(ok?'Isso mesmo.':o?'Quase.':'Tempo esgotado.')+'</b>'+q[4]+'</div>');next(nx,i===Q.length-1?'Continuar':'Próxima')}};
+
+/* ---------- 12. autoavaliação final ---------- */
+function sSelfB(){energy=0;selfB={};selfScreen(selfB,'E agora, quanto você entende disto?','As mesmas perguntas do começo. Responda pensando no que viu no jogo.');kick('Depois do jogo')}
+
+/* ---------- 13. resultado ---------- */
+let RES={};
+function sResult(){clearInterval(timer);clock();sfx('fan');if(sold==null)ownT().forEach(t=>t.classList.add('own','tok'));
+const T=Q.length,n=Q.filter(q=>R[q[0]]&&R[q[0]].ok).length;
+const preN=DG.filter(d=>pre[d[0]]).length,postN=DG.filter(d=>R[d[0]]&&R[d[0]].ok).length;
+const avg=o=>SK.reduce((s,[k])=>s+(o[k]||0),0)/SK.length,f1=x=>x.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+RES={n,T,preN,postN,aA:avg(selfA),aB:avg(selfB),miss:Q.filter(q=>!(R[q[0]]&&R[q[0]].ok)).map(q=>q[1])};
+const lv=n===T?['🏆','Você já consegue explicar.','Acertou todos os conceitos.']:n>=Math.ceil(T*.7)?['🥈','Quase lá.','Veja abaixo o que revisar.']:n>=Math.ceil(T*.45)?['🥉','Bom começo.','Revise os pontos marcados.']:['🔁','Vale tentar de novo.','Releia o que ficou marcado e refaça a experiência.'];
+if(n>=Math.ceil(T*.7))confetti(n===T?160:80);
+let h='<div class="big">'+lv[0]+'</div><div class="stat"><div>Quiz<b>'+n+' de '+T+'</b></div><div>Pontos<b>'+pts+'</b></div><div>Mesmas 3 ideias, antes → depois<b>'+preN+'/3 → '+postN+'/3</b></div><div>Tempo<b>'+$('clock').textContent+'</b></div></div>';
+h+='<h2 class="sub">Quanto você acha que entende (1 a 5)</h2>'+SK.map(([k,l])=>'<div class="cmp"><span>'+l+'</span><div class="cb"><i style="width:'+(selfA[k]||0)*20+'%"></i><i class="b" style="width:'+(selfB[k]||0)*20+'%"></i></div><b>'+(selfA[k]||'–')+' → '+(selfB[k]||'–')+'</b></div>').join('')+'<p class="leg">Barra cinza: antes. Barra verde: depois. Média '+f1(RES.aA)+' → '+f1(RES.aB)+'.</p>';
+h+='<h2 class="sub">Conceito por conceito</h2>';
+Q.forEach(q=>{const r=R[q[0]];if(!r)return;h+='<div class="rs"><b class="'+(r.ok?'y':'n')+'">'+(r.ok?'✓':'✕')+'</b> '+r.name+'</div>'+(r.ok?'':'<div class="rec">'+r.exp+'</div>')});
+h+='<h2 class="sub">Ajude a melhorar o jogo</h2><textarea class="nm" id="cm" maxlength="400" rows="3" placeholder="Opcional: o que ficou confuso ou poderia melhorar?" aria-label="Comentário opcional"></textarea><p class="note">Nada é enviado automaticamente. O botão abaixo só prepara um texto com o seu resultado para você mandar, se quiser.</p>';
+sheet(lv[1],esc(name)+', '+n+' de '+T+' conceitos. '+lv[2],h);
+const a=$('actions'),sb=btn('Enviar meu resultado','go',()=>sendRep(sb));a.appendChild(sb);a.appendChild(btn('Jogar de novo','ghost',()=>go(0)))}
+function report(){const f1=x=>x.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}),cm=(($('cm')||{}).value||'').trim();
+return ['Casa Aurora · resultado de teste (D-1)','Data: '+new Date().toLocaleString('pt-BR'),'Jogador: '+name,'Tempo total: '+$('clock').textContent,
+'Quiz: '+RES.n+' de '+RES.T+' ('+pts+' pts)','Mesmas 3 ideias, antes → depois: '+RES.preN+'/3 → '+RES.postN+'/3',
+'Autoavaliação de 1 a 5, antes → depois:',...SK.map(([k,l])=>'• '+l+': '+selfA[k]+' → '+selfB[k]),'Média: '+f1(RES.aA)+' → '+f1(RES.aB),
+'Errou: '+(RES.miss.join(', ')||'nenhum'),'Comentário: '+(cm||'—')].join('\n')}
+async function sendRep(b){const t=report();
+try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Casa Aurora · meu resultado',text:t});b.textContent='Enviado ✓';return}}catch(e){if(e&&e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(t);b.textContent='Copiado ✓ Cole no WhatsApp ou e-mail';return}catch(e){}
+if(!$('rep'))add('<textarea class="nm" id="rep" rows="12" readonly aria-label="Seu resultado">'+esc(t)+'</textarea>');$('rep').select();b.textContent='Copie o texto acima'}
+
+const SC=[sIntro,sSelfA,sDiag,sAmount,sPay,sCota,sToken,sRegistro,sWallet,sAluguel,sAnos,sVenda,sRecap,...Q.map((_,i)=>qz(i)),sSelfB,sResult];
+go(0);
+</script>
+</body>
+</html>
